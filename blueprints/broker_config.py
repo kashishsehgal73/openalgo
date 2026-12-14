@@ -89,7 +89,7 @@ def _entry(broker, env_values, env_name, live, saved):
         source, stored_redirect = "saved", row.redirect_url
     else:
         values, source, stored_redirect = {}, None, ""
-    configured = bool(values.get("api_key"))
+    configured = broker == "yahoo" or bool(values.get("api_key"))
 
     redirect_url = automatic = hint = None
     if entry["sign_in"] == "redirect":

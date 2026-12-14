@@ -18,6 +18,7 @@ from utils.constants import (
 from utils.event_bus import bus
 from utils.httpx_client import UNANSWERED_ORDER_MESSAGE, watch_for_unanswered_writes
 from utils.logging import get_logger
+from utils.paper_only import LIVE_TRADING_DISABLED_MESSAGE, paper_only_enabled
 
 # Initialize logger
 logger = get_logger(__name__)
@@ -107,6 +108,15 @@ def place_single_order(
     Returns:
         Order result dictionary
     """
+    if paper_only_enabled():
+        logger.warning(LIVE_TRADING_DISABLED_MESSAGE)
+        return {
+            "order_num": order_num,
+            "quantity": int(order_data["quantity"]),
+            "status": "error",
+            "message": LIVE_TRADING_DISABLED_MESSAGE,
+        }
+
     unanswered: list[str] = []
     try:
         # Place the order using place_order_api

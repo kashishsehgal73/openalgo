@@ -127,11 +127,12 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function mount() {
+function mount(broker?: string) {
   const container = document.createElement('div')
   const legendEl = document.createElement('div')
   const terminal = new TradingTerminal({
     apiKey: 'test',
+    broker,
     wsUrl: 'ws://test.invalid',
     container,
     legendEl,
@@ -1237,6 +1238,24 @@ describe('history refresh while replay controls the chart', () => {
 })
 
 describe('live candle alignment', () => {
+  it.each([
+    ['yahoo', 'LTP'],
+    ['other-broker', 'Depth'],
+  ])('subscribes tradable shares from %s to %s', (broker, mode) => {
+    const { state } = mount(broker)
+    state.sym = { ...state.sym, symbol: 'BHEL', exchange: 'NSE', quoteOnly: false }
+    const subscribe = vi.fn()
+    state.ws = { onLtp: () => () => {}, onDepth: () => () => {}, subscribe }
+    state.connectLive()
+    expect(subscribe).toHaveBeenCalledWith(
+      mode,
+      state.sym.symbol,
+      state.sym.exchange,
+      ...(mode === 'Depth' ? [5] : [])
+    )
+    expect(subscribe).toHaveBeenCalledTimes(1)
+  })
+
   it('anchors intraday buckets to the broker history session', () => {
     const { state } = mount()
     const sessionOpen = Date.UTC(2026, 8, 11, 3, 45) / 1000

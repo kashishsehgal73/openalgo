@@ -45,6 +45,7 @@ from database import strategy_module_db as store
 from services.strategy_module import broker_binding, order_dispatch, session, state
 from utils.keyed_locks import KeyedLocks
 from utils.logging import get_logger
+from utils.paper_only import LIVE_TRADING_DISABLED_MESSAGE, paper_only_enabled
 
 logger = get_logger(__name__)
 
@@ -258,6 +259,10 @@ def _day_run_locked(strategy: Any) -> tuple[int | None, str | None]:
                 return run_id, None
 
     mode = "live" if live_enabled else "sandbox"
+    if mode == "live" and paper_only_enabled():
+        logger.warning(LIVE_TRADING_DISABLED_MESSAGE)
+        return None, LIVE_TRADING_DISABLED_MESSAGE
+
     api_key = _api_key_for(user_id)
     broker = ""
     broker_account = None

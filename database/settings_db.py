@@ -16,6 +16,7 @@ from sqlalchemy.pool import NullPool
 
 from database.auth_db import PEPPER
 from utils.logging import get_logger
+from utils.paper_only import LIVE_TRADING_DISABLED_MESSAGE, PaperOnlyError, paper_only_enabled
 from utils.real_threading import carry_across_hub
 from utils.thread_safe_cache import MISSING, LockedTTLCache
 
@@ -79,11 +80,15 @@ def init_db():
 
     # Create default settings only if no settings exist (with race condition protection)
     try:
-        if not Settings.query.first():
-            logger.debug("Settings DB: Creating default configuration (Live Mode)")
-            default_settings = Settings(analyze_mode=False)
+        settings = Settings.query.first()
+        if not settings:
+            default_settings = Settings(analyze_mode=paper_only_enabled())
             db_session.add(default_settings)
             db_session.commit()
+        elif paper_only_enabled() and not settings.analyze_mode:
+            settings.analyze_mode = True
+            db_session.commit()
+            _settings_cache.invalidate("analyze_mode")
     except Exception as e:
         db_session.rollback()
         logger.debug(f"Settings DB: Default config may already exist (race condition): {e}")
@@ -115,7 +120,7 @@ def get_analyze_mode():
 
     True inside :func:`paper_trading`, whatever the stored setting.
     """
-    if _paper.get():
+    if paper_only_enabled() or _paper.get():
         return True
     cache_key = "analyze_mode"
 
@@ -142,6 +147,9 @@ def get_analyze_mode():
 
 def set_analyze_mode(mode: bool):
     """Set analyze mode setting"""
+    if not mode and paper_only_enabled():
+        logger.warning(LIVE_TRADING_DISABLED_MESSAGE)
+        raise PaperOnlyError(LIVE_TRADING_DISABLED_MESSAGE)
     settings = Settings.query.first()
     if not settings:
         settings = Settings(analyze_mode=mode)

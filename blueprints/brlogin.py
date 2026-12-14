@@ -756,6 +756,10 @@ def _broker_callback(broker, para=None):
         auth_token, error_message = auth_function(code)
         forward_url = "broker.html"
 
+    elif broker == "yahoo":
+        auth_token, error_message = auth_function()
+        forward_url = "broker.html"
+
     elif broker == "dhan_sandbox":
         code = "dhan_sandbox"
         logger.debug("Dhan Sandbox broker - authentication initiated")

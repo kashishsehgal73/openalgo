@@ -58,6 +58,16 @@ _GENERIC_BANNERS = {
 
 #: broker -> name, sign_in, fields, banner, redirect_hint
 GUIDES = {
+    "yahoo": {
+        "name": "Yahoo Finance - Paper Only",
+        "sign_in": "saved_keys",
+        "fields": (),
+        "banner": "No broker account or keys required. Indicative Yahoo prices are polled every "
+        "60 seconds and may be stale or unavailable. Personal research only: no guaranteed "
+        "real-time data, F&O contracts, market depth or real order placement. "
+        "Searches NSE-listed shares plus NIFTY and Bank NIFTY charts; Yahoo coverage may vary.",
+        "redirect_hint": "",
+    },
     "aliceblue": {
         "name": "Alice Blue",
         "sign_in": "redirect",

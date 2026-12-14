@@ -142,6 +142,7 @@ import {
   parseTerminalWorkspacePane,
   validateWorkspacePaneSupport,
 } from './workspaceState'
+import { YahooDataFeed } from './yahooDataFeed'
 
 export { dedupeIndicators } from './indicatorTemplates'
 
@@ -902,6 +903,7 @@ export interface DrawTextStyle {
 
 export interface TerminalOptions {
   apiKey: string
+  broker?: string
   /**
    * Who is signed in. Optional, and empty is a working terminal.
    *
@@ -1121,6 +1123,7 @@ export class TradingTerminal {
   private unreportedWrites = 0
   private readonly apiKey: string
   private readonly wsUrl: string
+  private readonly broker: string | undefined
   private readonly container: HTMLElement
   private readonly legendEl: HTMLElement
   private readonly getTheme: () => { mode: ThemeMode; appMode: AppMode }
@@ -1595,6 +1598,7 @@ export class TradingTerminal {
     this.apiKey = opts.apiKey
     this.username = opts.username ?? ''
     this.wsUrl = opts.wsUrl
+    this.broker = opts.broker
     this.container = opts.container
     this.bindDeleteKey()
     this.legendEl = opts.legendEl
@@ -6784,7 +6788,7 @@ export class TradingTerminal {
     })
     // One subscription per symbol, mode picked by instrument type: indices
     // have no order book (LTP), tradeables get Depth which embeds ltp.
-    if (this.sym.quoteOnly) {
+    if (this.sym.quoteOnly || this.broker === 'yahoo') {
       this.ws.subscribe('LTP', this.sym.symbol, this.sym.exchange)
     } else {
       this.ws.subscribe('Depth', this.sym.symbol, this.sym.exchange, 5)
@@ -8019,7 +8023,8 @@ export class TradingTerminal {
       if (this.initialWorkspacePane) throw new Error('Workspace preparation was cancelled')
       return
     }
-    this.rest = new OpenAlgoDataFeed({
+    const HistoryFeed = this.broker === 'yahoo' ? YahooDataFeed : OpenAlgoDataFeed
+    this.rest = new HistoryFeed({
       baseUrl: '',
       apiKey: this.apiKey,
       hasOpenInterest: (request) => {

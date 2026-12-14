@@ -38,6 +38,8 @@ import { useBrokerStore } from '@/stores/brokerStore'
 
 /** Brokers whose market data needs a paid data subscription. */
 const DATA_SUBSCRIPTION_NOTE: Record<string, string> = {
+  yahoo:
+    'Paper only. Yahoo prices refresh about every 60 seconds and may be stale. NSE shares and index charts only; no F&O or market depth.',
   zerodha: 'Zerodha requires an active Kite Connect data subscription for market data access.',
   dhan: 'Dhan requires an active Data API subscription for market data access.',
 }
@@ -332,6 +334,8 @@ export default function BrokerSelect() {
                           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                           Connecting...
                         </>
+                      ) : broker.id === 'yahoo' ? (
+                        'Start Yahoo Paper Trading'
                       ) : (
                         `Login with ${broker.name}`
                       )}
@@ -341,7 +345,7 @@ export default function BrokerSelect() {
                       <Link to={brokerConfigPath(broker.id)}>Configure</Link>
                     </Button>
                   )}
-                  {broker.configured && (
+                  {broker.configured && broker.id !== 'yahoo' && (
                     <div className="text-center text-xs">
                       <Link
                         to={brokerConfigPath(broker.id)}

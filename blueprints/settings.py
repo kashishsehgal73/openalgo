@@ -6,6 +6,7 @@ from database.settings_db import get_analyze_mode
 from services.analyzer_service import MODE_BUSY_MESSAGE, apply_analyze_mode
 from utils.keyed_locks import LockBusy
 from utils.logging import get_logger
+from utils.paper_only import PaperOnlyError
 from utils.session import check_session_validity
 
 logger = get_logger(__name__)
@@ -36,6 +37,8 @@ def set_mode(mode):
             apply_analyze_mode(bool(mode), with_scheduler=False, catchup=False)
         except LockBusy:
             return jsonify({"error": MODE_BUSY_MESSAGE}), 409
+        except PaperOnlyError as exc:
+            return jsonify({"error": str(exc)}), 403
         mode_name = "Analyze" if mode else "Live"
 
         return jsonify(

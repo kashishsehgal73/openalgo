@@ -983,6 +983,30 @@ def test_a_sign_in_that_starts_at_the_callback_needs_a_started_login(stores, env
     assert started.headers["Location"].endswith("/broker/angel/totp")
 
 
+def test_yahoo_needs_no_keys_but_requires_a_started_paper_login(
+    stores, environment, completed, monkeypatch
+):
+    from broker.yahoo.api.auth_api import authenticate_broker
+
+    monkeypatch.setenv("VALID_BROKERS", "yahoo")
+    monkeypatch.setenv("PAPER_ONLY", "true")
+    app = _app()
+    app.broker_auth_functions = {"yahoo_auth": authenticate_broker}
+    client = _signed_in(app)
+    entry = client.get("/api/broker/list").get_json()["data"]["brokers"][0]
+    assert entry["configured"] is True and entry["fields"] == []
+    assert "Paper Only" in entry["name"]
+    assert "login_not_started" in client.get("/yahoo/callback").headers["Location"]
+    url = client.post("/auth/broker/login", json={"broker": "yahoo"}).get_json()["url"]
+    assert client.get(url).get_data(as_text=True) == "logged in"
+    assert completed[0][1:] == (USER, "yahoo")
+    assert "login_not_started" in client.get(url).headers["Location"]
+    monkeypatch.setenv("PAPER_ONLY", "false")
+    refused = client.post("/auth/broker/login", json={"broker": "yahoo"})
+    assert refused.status_code == 409
+    assert "PAPER_ONLY" in refused.get_json()["message"]
+
+
 def test_a_started_login_completes_once(stores, environment, completed):
     environment.write(ENV_ZERODHA)
     app = _app()

@@ -41,6 +41,7 @@ from services.strategy_module.audit_messages import leg_close_requested_message
 from services.strategy_module.symbol_resolver import resolve_leg
 from utils import real_threading
 from utils.logging import get_logger
+from utils.paper_only import LIVE_TRADING_DISABLED_MESSAGE, paper_only_enabled
 
 logger = get_logger(__name__)
 
@@ -313,6 +314,10 @@ def start_run(
 
     if mode not in store.RUN_MODES:
         return StartResult(ok=False, error=f"Unknown run mode: {mode!r}")
+
+    if mode == "live" and paper_only_enabled():
+        logger.warning(LIVE_TRADING_DISABLED_MESSAGE)
+        return StartResult(ok=False, error=LIVE_TRADING_DISABLED_MESSAGE)
 
     # Batch only, which the public reference already states. A signal strategy
     # has no start: its run is opened by the first signal after the session

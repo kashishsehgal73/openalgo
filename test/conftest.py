@@ -45,6 +45,10 @@ os.environ["SANDBOX_DATABASE_URL"] = "sqlite:///db/sandbox-test.db"
 os.environ["LOGS_DATABASE_URL"] = "sqlite:///db/logs-test.db"
 os.environ["LATENCY_DATABASE_URL"] = "sqlite:///db/latency-test.db"
 
+# Existing upstream tests exercise live routing with mock brokers. Tests of the
+# local safeguard explicitly turn it on without using real credentials.
+os.environ["PAPER_ONLY"] = "false"
+
 # utils.logging calls setup_logging() at import time and always attaches a JSON
 # handler on $LOG_DIR/errors.jsonl, so every error a test deliberately provokes
 # was appended to the operator's production log -- the file CLAUDE.md names as

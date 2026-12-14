@@ -49,6 +49,7 @@ BROKER_SITE_POST_BROKERS = frozenset({"compositedge", "rmoney", "iiflcapital"})
 #: builds itself.
 CALLBACK_START_BROKERS = frozenset(
     {
+        "yahoo",
         "fivepaisa",
         "fivepaisaxts",
         "aliceblue",

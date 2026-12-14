@@ -321,15 +321,22 @@ def _try_resume_broker_session(username):
         # Validate token with a lightweight broker API call (funds)
         import importlib
         try:
-            broker_module = importlib.import_module(f"broker.{broker}.api.funds")
-            if hasattr(broker_module, "test_auth_token"):
-                is_valid, error_message = broker_module.test_auth_token(auth_token)
-                if not is_valid:
-                    logger.info(
-                        f"Broker token expired or invalid for {username}: {error_message}"
-                    )
-                    return None
-            funds_data = broker_module.get_margin_data(auth_token)
+            if broker == "yahoo":
+                from broker.yahoo.api.auth_api import require_paper_only
+
+                require_paper_only()
+                # This token identifies a local paper session, not a Yahoo account.
+                funds_data = {"paper_session": True}
+            else:
+                broker_module = importlib.import_module(f"broker.{broker}.api.funds")
+                if hasattr(broker_module, "test_auth_token"):
+                    is_valid, error_message = broker_module.test_auth_token(auth_token)
+                    if not is_valid:
+                        logger.info(
+                            f"Broker token expired or invalid for {username}: {error_message}"
+                        )
+                        return None
+                funds_data = broker_module.get_margin_data(auth_token)
             failure_reason = _broker_validation_failure_reason(funds_data)
             if failure_reason:
                 logger.info(
@@ -1369,6 +1376,7 @@ def toggle_analyzer_mode_session():
     try:
         from services.analyzer_service import MODE_BUSY_MESSAGE, apply_analyze_mode
         from utils.keyed_locks import LockBusy
+        from utils.paper_only import PaperOnlyError
 
         # Toggle the current mode and start or stop the execution engine and
         # square-off scheduler to match, as one step: the current mode is read
@@ -1377,6 +1385,8 @@ def toggle_analyzer_mode_session():
             new_mode = apply_analyze_mode(toggle=True)
         except LockBusy:
             return jsonify({"status": "error", "message": MODE_BUSY_MESSAGE}), 409
+        except PaperOnlyError as exc:
+            return jsonify({"status": "error", "message": str(exc)}), 403
 
         return jsonify(
             {

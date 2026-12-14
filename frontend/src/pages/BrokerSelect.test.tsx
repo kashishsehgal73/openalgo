@@ -99,6 +99,24 @@ afterEach(() => {
 })
 
 describe('Select Broker cards', () => {
+  it('starts Yahoo paper mode without asking for keys and discloses indicative data', async () => {
+    list = brokerList([
+      {
+        ...brokerEntry('yahoo', 'Yahoo Finance - Paper Only', 'saved_keys'),
+        configured: true,
+        fields: [],
+      },
+    ])
+    serve()
+    renderPage()
+    const yahoo = await card('yahoo')
+    expect(yahoo.queryByRole('link', { name: /keys|Configure/i })).toBeNull()
+    expect(yahoo.getByText(/prices refresh about every 60 seconds/)).toBeInTheDocument()
+    fireEvent.click(yahoo.getByRole('button', { name: 'Start Yahoo Paper Trading' }))
+    await waitFor(() => expect(assigned).toEqual(['/yahoo/callback']))
+    expect(posts).toContainEqual({ url: '/auth/broker/login', body: { broker: 'yahoo' } })
+  })
+
   it('shows one badge per broker, configured brokers first, with their exchanges', async () => {
     list = brokerList([
       brokerEntry('zerodha', 'Zerodha', 'redirect'),

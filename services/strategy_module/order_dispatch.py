@@ -50,6 +50,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from utils.logging import get_logger
+from utils.paper_only import LIVE_TRADING_DISABLED_MESSAGE, paper_only_enabled
 
 logger = get_logger(__name__)
 
@@ -405,6 +406,12 @@ def cancel_order(
     if mode != "live":
         return DispatchResult(ok=False, error=f"Unknown run mode: {mode!r}")
 
+    if paper_only_enabled():
+        logger.warning(LIVE_TRADING_DISABLED_MESSAGE)
+        return DispatchResult(
+            ok=False, broker_order_id=broker_order_id, error=LIVE_TRADING_DISABLED_MESSAGE
+        )
+
     auth_token, broker, error = resolve_bound_auth(api_key, binding)
     if error:
         return DispatchResult(ok=False, broker_order_id=broker_order_id, error=error)
@@ -529,6 +536,10 @@ def _dispatch_live(
     order: dict[str, Any],
     binding: BrokerBinding | None,
 ) -> DispatchResult:
+    if paper_only_enabled():
+        logger.warning(LIVE_TRADING_DISABLED_MESSAGE)
+        return DispatchResult(ok=False, error=LIVE_TRADING_DISABLED_MESSAGE)
+
     auth_token, broker, error = resolve_bound_auth(api_key, binding)
     if error:
         # Deliberately not attempted. See the module docstring: refusing and

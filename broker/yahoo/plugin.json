@@ -1,0 +1,9 @@
+{
+    "Plugin Name": "yahoo",
+    "Plugin URI": "https://finance.yahoo.com",
+    "Description": "Local Yahoo Finance indicative data adapter; paper execution only",
+    "Version": "1.0",
+    "supported_exchanges": ["NSE", "NSE_INDEX"],
+    "broker_type": "IN_stock",
+    "leverage_config": false
+}

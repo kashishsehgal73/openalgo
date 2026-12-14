@@ -11,6 +11,7 @@ from database.auth_db import get_auth_token_broker
 from database.settings_db import get_analyze_mode, set_analyze_mode
 from utils.keyed_locks import LockBusy
 from utils.logging import get_logger
+from utils.paper_only import LIVE_TRADING_DISABLED_MESSAGE, PaperOnlyError, paper_only_enabled
 
 # Initialize logger
 logger = get_logger(__name__)
@@ -154,6 +155,9 @@ def apply_analyze_mode(
     with mode_transition(timeout):
         if toggle:
             new_mode = not get_analyze_mode()
+        if not new_mode and paper_only_enabled():
+            logger.warning(LIVE_TRADING_DISABLED_MESSAGE)
+            raise PaperOnlyError(LIVE_TRADING_DISABLED_MESSAGE)
         try:
             set_analyze_mode(bool(new_mode))
         finally:
@@ -244,6 +248,10 @@ def toggle_analyzer_mode_with_auth(
             busy_response = {"status": "error", "message": MODE_BUSY_MESSAGE}
             log_executor.submit(async_log_order, "analyzer_toggle", original_data, busy_response)
             return False, busy_response, 409
+        except PaperOnlyError as exc:
+            error_response = {"status": "error", "message": str(exc)}
+            log_executor.submit(async_log_order, "analyzer_toggle", request_data, error_response)
+            return False, error_response, 403
 
         # Get logs count for response
         logs_count = db_session.query(AnalyzerLog).count()

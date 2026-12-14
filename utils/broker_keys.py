@@ -69,6 +69,7 @@ _CALLBACK_PATTERN = re.compile(r"/([^/]+)/callback$")
 
 #: Display names for messages a trader reads.
 BROKER_NAMES = {
+    "yahoo": "Yahoo Finance - Paper Only",
     "fivepaisa": "5 Paisa",
     "fivepaisaxts": "5 Paisa (XTS)",
     "aliceblue": "Alice Blue",
@@ -379,6 +380,15 @@ def resolve(broker):
     Returns:
         BrokerKeys | None: None when neither source has a key for it.
     """
+    if broker == "yahoo":
+        from utils.paper_only import paper_only_enabled
+
+        if not paper_only_enabled():
+            raise BrokerKeysRefused("Yahoo Finance requires the PAPER_ONLY safety lock to be enabled.")
+        return BrokerKeys(
+            broker=broker, source="local", api_key="", api_secret="",
+            api_key_market="", api_secret_market="", redirect_url="",
+        )
     env = env_file_values()
     if broker and broker == env_broker(env):
         return BrokerKeys(broker=broker, source="env", **env)

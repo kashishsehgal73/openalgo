@@ -269,6 +269,7 @@ export default function Trading() {
 }
 
 function TradingWorkspace({ account }: { account: string | null }) {
+  const yahooPaper = useAuthStore((state) => state.user?.broker === 'yahoo')
   const workspaceCatalog = useChartWorkspaceCatalog(account)
   const workspacePending = useRef(false)
   const visibleGrid = useRef<PreparedChartGrid | null>(null)
@@ -1697,6 +1698,12 @@ function TradingWorkspace({ account }: { account: string | null }) {
   return (
     <ChartOrderBridgeContext.Provider value={orderBridge}>
       <div className="flex flex-1 flex-col overflow-hidden">
+        {yahooPaper && (
+          <p className="shrink-0 bg-amber-100 px-3 py-1 text-xs text-amber-950 dark:bg-amber-950 dark:text-amber-100">
+            Yahoo Finance - Paper Only: indicative 60-second updates; prices may be stale. NSE
+            shares only, no F&amp;O or market depth. Fills and P&amp;L are simulated.
+          </p>
+        )}
         {/* Rail + grid */}
         <div aria-live="polite">
           {autosave.error && (

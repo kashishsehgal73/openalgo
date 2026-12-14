@@ -17,6 +17,7 @@ from utils.constants import (
 from utils.event_bus import bus
 from utils.httpx_client import UNANSWERED_ORDER_MESSAGE, watch_for_unanswered_writes
 from utils.logging import get_logger
+from utils.paper_only import LIVE_TRADING_DISABLED_MESSAGE, paper_only_enabled
 
 # Initialize logger
 logger = get_logger(__name__)
@@ -149,6 +150,10 @@ def place_order_with_auth(
         order_request_data.pop("apikey", None)
 
     api_key = original_data.get("apikey", "")
+
+    if force_live and paper_only_enabled():
+        logger.warning(LIVE_TRADING_DISABLED_MESSAGE)
+        return False, {"status": "error", "message": LIVE_TRADING_DISABLED_MESSAGE}, 403
 
     # If in analyze mode, route to sandbox for sandbox trading.
     #
